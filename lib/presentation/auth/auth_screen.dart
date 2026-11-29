@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/remote/auth_service.dart';
@@ -38,7 +39,8 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _carregarSessaoSalva() async {
-    final currentUser = FirebaseAuth.instance.currentUser;
+    final currentUser =
+        Firebase.apps.isEmpty ? null : FirebaseAuth.instance.currentUser;
     if (currentUser != null && mounted) {
       setState(() => _isLoading = true);
       try {

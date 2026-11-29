@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -126,7 +127,12 @@ class CardioRiscoRepository {
 
     try {
       await enviarAuditoriaPendente();
-      await db.collection(_colecaoAuditoriaEdicoes).add(registro);
+      unawaited(
+        db.collection(_colecaoAuditoriaEdicoes).add(registro).catchError((_) async {
+          await _armazenamento.enfileirarAuditoriaEdicao(registro);
+          throw StateError('Falha ao enviar auditoria de edição.');
+        }),
+      );
     } catch (_) {
       await _armazenamento.enfileirarAuditoriaEdicao(registro);
     }
@@ -145,7 +151,12 @@ class CardioRiscoRepository {
       if (raw is! Map) continue;
       final item = Map<String, dynamic>.from(raw);
       try {
-        await db.collection(_colecaoAuditoriaEdicoes).add(item);
+        unawaited(
+          db.collection(_colecaoAuditoriaEdicoes).add(item).catchError((_) async {
+            await _armazenamento.enfileirarAuditoriaEdicao(item);
+            throw StateError('Falha ao reenviar auditoria pendente.');
+          }),
+        );
       } catch (_) {
         restantes.add(item);
       }

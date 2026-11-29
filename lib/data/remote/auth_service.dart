@@ -80,16 +80,17 @@ class AuthService {
     required String senha,
   }) async {
     final emailLimpo = email.trim();
-    final auth = _auth;
-    if (auth == null) {
-      return entrarOffline(email: emailLimpo);
-    }
 
     if (emailLimpo.isEmpty || senha.isEmpty) {
       throw FirebaseAuthException(
         code: 'missing-credentials',
         message: 'Informe e-mail e senha.',
       );
+    }
+
+    final auth = _auth;
+    if (auth == null) {
+      throw StateError('Firebase Auth não inicializado.');
     }
 
     try {
