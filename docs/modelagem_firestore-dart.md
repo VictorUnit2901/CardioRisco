@@ -45,12 +45,39 @@ Armazena as avaliações de risco cardiovascular realizadas nas visitas domicili
     - `hdl` (`number` / `int` / `null`): colesterol HDL em mg/dL (faixa clínica: `10` a `150`, devendo ser menor que `colesterolTotal`).
   - **Resultado do cálculo (campos achatados no documento):**
     - `percentualRisco` (`number` / `double` / `null`): percentual de risco cardiovascular calculado.
-    - `classificacaoRisco` (`string` / `null`): nome do enum `NivelRisco` (ex.: `"baixo"`, `"moderado"`, `"alto"`).
+    - `classificacaoRisco` (`string` / `null`): nome do enum `NivelRisco` (ex.: `"baixo"`, `"intermediario"`, `"alto"`).
     - `modeloRisco` (`string` / `null`): modelo de cálculo utilizado (ex.: `"Framingham"` ou `"ERG/SBC"`).
     - `calculadoEm` (`string` / ISO-8601 / `null`): data/hora em que o cálculo foi gerado.
   - **Controle de sincronização e auditoria temporal:**
     - `statusSync` (`string`): estado da sincronização (`"rascunho"`, `"pendenteEnvio"`, `"sincronizado"`).
     - `atualizadoEm` (`string` / ISO-8601): carimbo de data/hora da última atualização.
+    - `sincronizadoEm` (`string` / ISO-8601 / `null`): carimbo de data/hora em que a avaliação foi sincronizada com o Firestore.
+
+### 1.3 Coleção `auditoria_privacidade`
+
+Registra a trilha de auditoria do consentimento e das solicitações relacionadas à privacidade e exclusão de dados locais pelo profissional de saúde.
+
+- **Caminho do documento:** `auditoria_privacidade/{logId}` (identificador gerado automaticamente pelo Firestore).
+- **Campos do documento:**
+  - `uid` (`string`): identificador único do profissional que realizou a ação.
+  - `acao` (`string`): evento de privacidade registrado (ex.: aceite da Política de Privacidade ou exclusão definitiva de dados locais).
+  - `aceitouPrivacidade` (`boolean` / `null`): estado do consentimento quando aplicável.
+  - `dataHora` (`string` / ISO-8601): data e hora em que o evento de privacidade foi registrado.
+
+### 1.4 Coleção `auditoria_edicoes`
+
+Registra o histórico de alterações realizadas em avaliações já salvas, mantendo rastreabilidade de quais campos foram modificados e a variação do risco calculado (com suporte a fila offline).
+
+- **Caminho do documento:** `auditoria_edicoes/{logId}` (identificador gerado automaticamente pelo Firestore).
+- **Campos do documento:**
+  - `uid` (`string`): `uid` do profissional que realizou a edição (ou `'anonimo'` caso não haja sessão ativa).
+  - `acao` (`string`): identificador da ação executada (`"avaliacao_editada"`).
+  - `avaliacaoId` (`string`): identificador (`id`) da avaliação editada.
+  - `codigoPaciente` (`string`): código anônimo do paciente associado (`P-XXXX`).
+  - `camposAlterados` (`array<string>`): lista com os nomes dos campos modificados (ex.: `["pressaoSistolica", "hdl", "resultadoRisco"]`).
+  - `riscoAnterior` (`number` / `double` / `null`): percentual de risco antes da edição.
+  - `riscoNovo` (`number` / `double` / `null`): percentual de risco após a edição.
+  - `dataHora` (`string` / ISO-8601): carimbo de data/hora em que a edição foi registrada.
 
 ---
 
@@ -89,6 +116,7 @@ A conversão entre os objetos de domínio em Dart e os mapas (`Map<String, dynam
 | `resultado` (`ResultadoRisco?`) | `ResultadoRisco?` | `percentualRisco`, `classificacaoRisco`, `modeloRisco`, `calculadoEm` | Serializado em campos planos no `toMap()`; reconstruído via `_lerResultado()` quando `percentualRisco != null` |
 | `statusSync` | `StatusSincronizacao` | `statusSync` | `statusSync.name` na escrita; busca em `StatusSincronizacao.values` com fallback `StatusSincronizacao.rascunho` |
 | `atualizadoEm` | `DateTime` | `atualizadoEm` | `toIso8601String()` na escrita; `DateTime.tryParse` com fallback `DateTime.now()` na leitura |
+| `sincronizadoEm` | `DateTime?` | `sincronizadoEm` | `toIso8601String()` na escrita (quando não nulo); `DateTime.tryParse` na leitura |
 
 ### 2.3 Regras de Validação e Consistência no Domínio
 
