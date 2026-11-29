@@ -18,10 +18,20 @@ import 'widgets/seletor_duas_opcoes.dart';
 /// - Avaliação nova: `FormularioAvaliacaoScreen()`.
 /// - Editar uma avaliação já salva (histórico):
 ///   `FormularioAvaliacaoScreen(avaliacao: avaliacaoExistente)`.
+/// - Nova avaliação de um paciente que já existe (histórico):
+///   `FormularioAvaliacaoScreen(novaDoPaciente: avaliacaoAnterior)`.
 class FormularioAvaliacaoScreen extends StatelessWidget {
-  const FormularioAvaliacaoScreen({super.key, this.avaliacao});
+  const FormularioAvaliacaoScreen({
+    super.key,
+    this.avaliacao,
+    this.novaDoPaciente,
+  });
 
   final AvaliacaoModel? avaliacao;
+
+  /// Avaliação anterior do paciente: a nova usa o mesmo código e já vem
+  /// preenchida com os dados dela.
+  final AvaliacaoModel? novaDoPaciente;
 
   @override
   Widget build(BuildContext context) {
@@ -29,15 +39,19 @@ class FormularioAvaliacaoScreen extends StatelessWidget {
     // O Provider também chama dispose() quando a tela fecha.
     return ChangeNotifierProvider(
       create: (_) => FormularioAvaliacaoController(),
-      child: _FormularioView(avaliacao: avaliacao),
+      child: _FormularioView(
+        avaliacao: avaliacao,
+        novaDoPaciente: novaDoPaciente,
+      ),
     );
   }
 }
 
 class _FormularioView extends StatefulWidget {
-  const _FormularioView({this.avaliacao});
+  const _FormularioView({this.avaliacao, this.novaDoPaciente});
 
   final AvaliacaoModel? avaliacao;
+  final AvaliacaoModel? novaDoPaciente;
 
   @override
   State<_FormularioView> createState() => _FormularioViewState();
@@ -60,7 +74,10 @@ class _FormularioViewState extends State<_FormularioView> {
   /// (rascunho salvo ou avaliação em edição).
   Future<void> _carregar() async {
     final form = context.read<FormularioAvaliacaoController>();
-    await form.iniciar(avaliacaoExistente: widget.avaliacao);
+    await form.iniciar(
+      avaliacaoExistente: widget.avaliacao,
+      novaDoPaciente: widget.novaDoPaciente,
+    );
     if (!mounted) {
       return;
     }
@@ -104,12 +121,6 @@ class _FormularioViewState extends State<_FormularioView> {
     );
     if (concluiu != true || !mounted) {
       return;
-    }
-    if (form.modoEdicao) {
-      await form.registrarAuditoriaEdicao(avaliacao);
-      if (!mounted) {
-        return;
-      }
     }
     // A avaliação foi concluída na Tela 4.
     final navegador = Navigator.of(context);
@@ -192,6 +203,15 @@ class _FormularioViewState extends State<_FormularioView> {
                     style: TextStyle(color: AppTheme.warningYellow),
                   ),
                 ),
+              if (form.novaDoMesmoPaciente)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Nova avaliação do paciente ${form.codigoPaciente}. '
+                    'Atualize o que mudou desde a última.',
+                    style: const TextStyle(color: AppTheme.warningYellow),
+                  ),
+                ),
               const SizedBox(height: 16),
               if (etapa1) ...[
                 _ChipCodigoPaciente(codigo: form.codigoPaciente),
@@ -258,7 +278,7 @@ class _FormularioViewState extends State<_FormularioView> {
                 const SizedBox(height: 16),
               ],
               _AvisoSalvamento(
-                modoEdicao: form.modoEdicao,
+                modoEdicao: form.modoEdicao || form.novaDoMesmoPaciente,
                 salvo: form.rascunhoSalvo,
               ),
             ],

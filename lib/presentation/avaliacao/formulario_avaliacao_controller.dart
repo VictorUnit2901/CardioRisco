@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../data/local/cardiorisco_repository.dart';
 import '../../data/local/local_storage_service.dart';
 import '../../domain/models/avaliacao_model.dart';
 import '../../domain/models/enums_avaliacao.dart';
@@ -15,13 +14,10 @@ import '../../domain/services/calculadora_risco.dart';
 class FormularioAvaliacaoController extends ChangeNotifier {
   FormularioAvaliacaoController({
     LocalStorageService? armazenamento,
-    CardioRiscoRepository? repositorio,
     this.calculadora = const CalculadoraFramingham(),
-  })  : _armazenamento = armazenamento ?? LocalStorageService(),
-        _repositorio = repositorio ?? CardioRiscoRepository();
+  }) : _armazenamento = armazenamento ?? LocalStorageService();
 
   final LocalStorageService _armazenamento;
-  final CardioRiscoRepository _repositorio;
 
   /// Modelo de risco usado no cálculo (Framingham, se nada for passado).
   final CalculadoraRisco calculadora;
@@ -30,10 +26,13 @@ class FormularioAvaliacaoController extends ChangeNotifier {
 
   /// Dados fixos da avaliação: id, código do paciente, profissional e data.
   AvaliacaoModel? _base;
-  AvaliacaoModel? _avaliacaoOriginal;
 
   bool _carregando = true;
   bool _modoEdicao = false;
+
+  /// true quando é uma avaliação nova de um paciente que já existe
+  /// (vinda do histórico). Mantém o código do paciente e não usa o rascunho.
+  bool _novaDoMesmoPaciente = false;
   bool _rascunhoSalvo = false;
   int _etapa = 1;
   List<String> _erros = const [];
@@ -50,6 +49,7 @@ class FormularioAvaliacaoController extends ChangeNotifier {
 
   bool get carregando => _carregando;
   bool get modoEdicao => _modoEdicao;
+  bool get novaDoMesmoPaciente => _novaDoMesmoPaciente;
   bool get rascunhoSalvo => _rascunhoSalvo;
   int get etapa => _etapa;
   List<String> get erros => _erros;
@@ -67,8 +67,13 @@ class FormularioAvaliacaoController extends ChangeNotifier {
   /// Prepara o formulário em um destes casos:
   /// - edição de uma avaliação já salva (vinda do histórico);
   /// - retomada do rascunho salvo automaticamente;
-  /// - avaliação nova, com código de paciente gerado pelo app.
-  Future<void> iniciar({AvaliacaoModel? avaliacaoExistente}) async {
+  /// - avaliação nova, com código de paciente gerado pelo app;
+  /// - avaliação nova de um paciente que já existe ([novaDoPaciente]): usa o
+  ///   mesmo código e já vem com os dados da avaliação anterior.
+  Future<void> iniciar({
+    AvaliacaoModel? avaliacaoExistente,
+    AvaliacaoModel? novaDoPaciente,
+  }) async {
     final AvaliacaoModel inicial;
     if (avaliacaoExistente != null) {
       // Cede um instante antes de avisar a tela. Sem isso, o modo edição
@@ -76,12 +81,15 @@ class FormularioAvaliacaoController extends ChangeNotifier {
       // redesenha a tela no meio da construção ("!_dirty is not true").
       await Future<void>.delayed(Duration.zero);
       _modoEdicao = true;
-      _avaliacaoOriginal = avaliacaoExistente;
       _etapa = 1;
       inicial = avaliacaoExistente;
+    } else if (novaDoPaciente != null) {
+      // Mesmo cuidado da edição: ceder um instante antes de avisar a tela.
+      await Future<void>.delayed(Duration.zero);
+      _novaDoMesmoPaciente = true;
+      _etapa = 1;
+      inicial = await _criarNovaDoMesmoPaciente(novaDoPaciente);
     } else {
-      _modoEdicao = false;
-      _avaliacaoOriginal = null;
       final rascunho = await _armazenamento.obterRascunho();
       if (rascunho != null) {
         _etapa = rascunho.etapaAtual;
@@ -104,7 +112,7 @@ class FormularioAvaliacaoController extends ChangeNotifier {
     _temporizadorSalvamento?.cancel();
     final nova = await _criarNova();
     _modoEdicao = false;
-    _avaliacaoOriginal = null;
+    _novaDoMesmoPaciente = false;
     _etapa = 1;
     _erros = const [];
     _rascunhoSalvo = false;
@@ -133,6 +141,33 @@ class FormularioAvaliacaoController extends ChangeNotifier {
       codigoPaciente: await _armazenamento.gerarProximoCodigoPaciente(),
       profissionalId: profissional?.uid ?? '',
       dataHora: agora,
+      atualizadoEm: agora,
+    );
+  }
+
+  /// Nova avaliação de um paciente que já existe: mesmo código, dados
+  /// copiados da anterior para a pessoa só atualizar o que mudou.
+  /// Entra como "pendente de envio" para que, ao concluir, o rascunho de
+  /// outra avaliação em andamento não seja apagado.
+  Future<AvaliacaoModel> _criarNovaDoMesmoPaciente(
+    AvaliacaoModel anterior,
+  ) async {
+    final agora = DateTime.now();
+    final profissional = await _armazenamento.obterProfissional();
+    return AvaliacaoModel(
+      id: agora.microsecondsSinceEpoch.toString(),
+      codigoPaciente: anterior.codigoPaciente,
+      profissionalId: profissional?.uid ?? anterior.profissionalId,
+      dataHora: agora,
+      idade: anterior.idade,
+      sexo: anterior.sexo,
+      fumante: anterior.fumante,
+      diabetico: anterior.diabetico,
+      pressaoSistolica: anterior.pressaoSistolica,
+      usaRemedioPressao: anterior.usaRemedioPressao,
+      colesterolTotal: anterior.colesterolTotal,
+      hdl: anterior.hdl,
+      statusSync: StatusSincronizacao.pendenteEnvio,
       atualizadoEm: agora,
     );
   }
@@ -214,15 +249,6 @@ class FormularioAvaliacaoController extends ChangeNotifier {
     return avaliacao.copyWith(resultado: calculadora.calcular(avaliacao));
   }
 
-  /// Registra a auditoria quando uma avaliação já existente é editada.
-  Future<void> registrarAuditoriaEdicao(AvaliacaoModel avaliacaoAtualizada) async {
-    if (!_modoEdicao) return;
-    await _repositorio.registrarEdicaoAvaliacao(
-      avaliacaoAtual: avaliacaoAtualizada,
-      avaliacaoAnterior: _avaliacaoOriginal,
-    );
-  }
-
   /// Junta os dados fixos com as respostas atuais em uma AvaliacaoModel.
   AvaliacaoModel montarAvaliacao() {
     final base = _base!;
@@ -255,10 +281,10 @@ class FormularioAvaliacaoController extends ChangeNotifier {
   }
 
   /// Espera a pessoa parar de digitar por um instante e então salva
-  /// o rascunho no aparelho. Na edição de uma avaliação já salva,
-  /// não usa o rascunho.
+  /// o rascunho no aparelho. Na edição de uma avaliação já salva e na
+  /// nova avaliação de um paciente que já existe, não usa o rascunho.
   void _agendarSalvamento() {
-    if (_modoEdicao || _base == null) {
+    if (_modoEdicao || _novaDoMesmoPaciente || _base == null) {
       return;
     }
     _temporizadorSalvamento?.cancel();

@@ -48,6 +48,16 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
     await recarregar();
   }
 
+  Future<void> _novaDoPaciente(
+      AvaliacaoModel a, Future<void> Function() recarregar) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+          builder: (_) => FormularioAvaliacaoScreen(novaDoPaciente: a)),
+    );
+    await recarregar();
+  }
+
   Future<void> _excluir(
       AvaliacaoModel a, Future<void> Function() recarregar) async {
     final confirmou = await confirmarExclusao(context, a);
@@ -191,11 +201,14 @@ class _HistoricoScreenState extends State<HistoricoScreen> {
               onSelected: (v) {
                 if (v == 'ver') _ver(a, recarregar);
                 if (v == 'editar') _editar(a, recarregar);
+                if (v == 'nova') _novaDoPaciente(a, recarregar);
                 if (v == 'excluir') _excluir(a, recarregar);
               },
               itemBuilder: (_) => const [
                 PopupMenuItem(value: 'ver', child: Text('Ver detalhes')),
                 PopupMenuItem(value: 'editar', child: Text('Editar')),
+                PopupMenuItem(
+                    value: 'nova', child: Text('Nova avaliação do paciente')),
                 PopupMenuItem(value: 'excluir', child: Text('Excluir')),
               ],
             ),
