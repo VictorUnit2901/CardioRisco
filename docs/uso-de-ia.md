@@ -82,3 +82,50 @@ Regra do grupo: todo código ou texto gerado com IA foi lido, testado e entendid
 - `flutter analyze` sem erros e 45 testes automatizados passando, incluindo os valores do cálculo conferidos com o artigo de D'Agostino (2008) e com as tabelas da SBC.
 - Fluxo completo testado no emulador: login, home, avaliação nas 4 telas, histórico, edição, dashboard, evolução e PDF.
 - Os textos da documentação foram redigidos com apoio da IA a partir do código e dos documentos do projeto, e revisados por mim.
+
+## Registro de Uso de IA (Erick Gabriel Lima Matos)
+
+### Áreas em que a IA foi usada
+
+- Comparação entre avaliações e gráfico de evolução do risco.
+- Dashboard do ACS com gráficos de rosca e relatórios epidemiológicos agregados.
+- Relatório em PDF (agregado e individual).
+
+### Ferramenta e forma de uso
+
+- **Ferramenta:** Claude (Anthropic), no chat do app Claude.
+- **Como funcionou:** a IA lia o código do repositório que eu enviava em zip, explicava as telas, os serviços e os testes dessas três áreas e mostrava qual seria o melhor caminho. Eu analisava os arquivos no projeto e verificava os comandos no meu computador (`flutter pub get`, `flutter analyze`, `flutter test` e `flutter run`), testava no Chrome e mandava prints dos erros para a IA corrigir. Os commits foram feitos com a minha conta.
+
+### Exemplos de prompts usados
+
+1. **Pedido principal:** *"Verifique o meu trabalho de acordo com esse repositório e faça: comparação entre avaliações, gráfico de evolução, dashboard do ACS (com gráficos de rosca), relatórios epidemiológicos agregados e relatório em PDF."*
+2. **Testar a comparação:** *"Esta dando erro pra criar dois pacientes com o mesmo código para fazer a comparação, como soluciono?"*
+3. **Erros de tela:** enviei o print do terminal com as mensagens `Another exception was thrown` para a IA descobrir a causa, em vez de tentar adivinhar.
+
+### Erros gerados pela IA e como foram resolvidos
+
+| Erro | Como foi percebido | Solução |
+|---|---|---|
+| Os cartões de métrica do dashboard (Pacientes, Alto risco, Risco médio) quebravam a tela: o `MetricGrid` usava uma linha com altura esticada dentro de uma lista, o que o Flutter não aceita | Rodei `flutter run` e a tela ficou vermelha, com várias mensagens de exceção no terminal | Envolver a linha em `IntrinsicHeight`, para os cartões terem a altura do maior |
+| A tela de comparação não podia ser testada: ela só mostra pacientes com duas avaliações, mas o formulário sempre gerava um código novo, então nenhum paciente chegava a ter duas | Tentei usar a comparação e percebi que não havia como criar duas avaliações do mesmo paciente | A IA criou um paciente de teste com três avaliações, que só aparece no modo debug, e o botão "Nova avaliação" na tela de detalhes, que cria uma avaliação nova com o mesmo código |
+
+### Partes mais difíceis
+
+- **Gráfico de evolução sem biblioteca externa.** Foi desenhado com `CustomPainter`. O mais difícil foi montar os eixos e as datas, as faixas de risco que mudam com o sexo (20% para homens e 10% para mulheres, usando os limites do `ResultadoRisco`) e a escala quando o paciente tem poucas avaliações.
+- **Gráficos de rosca.** Os arcos precisam ser desenhados um pouco para dentro da área do gráfico, senão o traço grosso é cortado nas bordas. As cores também seguem o significado: fumante e diabetes em vermelho, e não fumante em verde.
+- **Indicadores sem contar o mesmo paciente duas vezes.** Um paciente pode ter várias avaliações. O dashboard e os relatórios usam só a mais recente de cada código, para o risco médio e as proporções não ficarem distorcidos (`IndicadoresService`, com testes para o filtro de período, a faixa etária e a classificação por sexo).
+- **Comparação campo a campo.** Cada campo tem um sentido de "melhorou": pressão e colesterol melhoram quando diminuem, e o HDL melhora quando aumenta. A tela mostra a variação do risco em pontos percentuais e pinta cada mudança de verde ou vermelho conforme esse sentido.
+- **Relatório em PDF.** O PDF agregado tem tabelas e barras de proporção desenhadas com os próprios componentes da biblioteca, sem gráficos prontos. O relatório individual traz o resultado e os dados da avaliação. Os dois têm pré-visualização na tela.
+
+### Justificativa das bibliotecas utilizadas
+
+- **`pdf`:** monta o relatório agregado e o individual, com tabelas e barras, sem depender de serviço externo.
+- **`printing`:** mostra a pré-visualização do PDF na tela e oferece compartilhar e imprimir, sem eu precisar tratar permissão de arquivos para entregar o documento ao usuário.
+- **Sem biblioteca de gráficos:** a rosca e a evolução foram feitas com `CustomPainter`, do próprio Flutter. Assim o app não ganha mais uma dependência e as cores seguem o tema e as faixas de risco do projeto.
+
+### Validação humana
+
+- O código dessas telas e serviços foi lido e explicado antes do commit.
+- `flutter analyze` sem erros. Os testes automatizados novos cobrem os indicadores agregados (paciente contado uma vez, filtro por período, faixa etária e classificação por sexo) e a geração dos dois PDFs.
+- As telas foram abertas no Chrome, com o paciente de teste, para conferir a comparação, o gráfico de evolução, o dashboard e a pré-visualização do PDF.
+- Os textos da documentação foram redigidos com apoio da IA e revisados por mim.
