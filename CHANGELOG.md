@@ -6,7 +6,10 @@
 
 - Auditoria de edições de avaliações (`auditoria_edicoes`) com registro de campos alterados, risco anterior e risco novo, disparada de forma assíncrona (`unawaited`) sem travar a interface e com suporte a fila offline.
 - Validação local de credenciais para acesso offline por meio de hash SHA-256 com salt único por conta no `LocalStorageService` e dependência `crypto` no `pubspec.yaml`.
-
+- Nova avaliação do mesmo paciente: botão "Nova avaliação" na tela de detalhes e opção "Nova avaliação do paciente" no menu do histórico. O formulário abre com o mesmo código do paciente e os dados da avaliação anterior já preenchidos (FormularioAvaliacaoScreen(novaDoPaciente: x)), sem gastar um código novo e sem usar nem apagar o rascunho de outra avaliação em andamento. Com isso, um paciente passa a ter várias avaliações e aparece na comparação e no gráfico de evolução.
+- Botão de paciente de teste na home, visível só no modo debug (flutter run): cria o paciente P-9001 com três avaliações em datas diferentes, marcadas como sincronizadas para não irem ao Firestore (lib/dev/dados_de_teste.dart).
+- 1 novo teste automatizado: nova avaliação do mesmo paciente mantém o código e os dados, gera um id novo e não grava rascunho.
+  
 ### Alterado
 
 - Fluxo de autenticação (`AuthService` e `AuthScreen`): remoção de *bypass* de login sem senha ou acesso offline indevido, exigindo e-mail e senha em todas as tentativas.
