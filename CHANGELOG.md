@@ -1,5 +1,17 @@
 # Changelog
 
+## [29/11/2026]
+
+### Adicionado
+
+- Auditoria de edições de avaliações (`auditoria_edicoes`) com registro de campos alterados, risco anterior e risco novo, disparada de forma assíncrona (`unawaited`) sem travar a interface e com suporte a fila offline.
+- Validação local de credenciais para acesso offline por meio de hash SHA-256 com salt único por conta no `LocalStorageService` e dependência `crypto` no `pubspec.yaml`.
+
+### Alterado
+
+- Fluxo de autenticação (`AuthService` e `AuthScreen`): remoção de *bypass* de login sem senha ou acesso offline indevido, exigindo e-mail e senha em todas as tentativas.
+- Documentação (`docs/modelagem_firestore-dart.md` e `docs/uso-de-ia.md`): inclusão das coleções `auditoria_privacidade` e `auditoria_edicoes`, campo `sincronizadoEm` no Firestore/sincronização, classificação `"intermediario"` e registro de uso de IA.
+
 ## [27/11/2026]
 
 ### Adicionado
@@ -241,4 +253,3 @@
 - Criação do CHANGELOG.md.
 - Criação da análise inicial do estudo de caso.
 - Criação do arquivo `docs/estudo-de-caso.md`.
-- 

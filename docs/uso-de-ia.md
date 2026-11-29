@@ -31,6 +31,7 @@ Regra do grupo: todo código ou texto gerado com IA foi lido, testado e entendid
 - **`shared_preferences`:** Utilizada para persistência local leve no dispositivo, permitindo armazenar avaliações em fila quando o aparelho está offline, manter o estado local entre sessões e guardar os metadados de *hash*/*salt* para validação offline.
 - **`connectivity_plus`:** Utilizada para monitorar o estado da conexão com a rede (Wi-Fi, dados móveis ou offline) e acionar o `SyncService` quando a conectividade fica disponível.
 - **`crypto`:** Utilizada para gerar *hash* SHA-256 com *salt* aleatório na validação local de senha em modo offline, evitando armazenar senha em texto puro ou liberar acesso sem verificação.
+- **`pdf` e `printing`:** Utilizadas na integração dos relatórios em PDF no aplicativo, permitindo gerar os documentos de avaliação/relatório (`pdf`) e exibir prévia, impressão ou compartilhamento no dispositivo (`printing`).
 
 ---
 
@@ -80,4 +81,4 @@ Regra do grupo: todo código ou texto gerado com IA foi lido, testado e entendid
 - Todo o código foi lido e explicado passo a passo antes do commit.
 - `flutter analyze` sem erros e 45 testes automatizados passando, incluindo os valores do cálculo conferidos com o artigo de D'Agostino (2008) e com as tabelas da SBC.
 - Fluxo completo testado no emulador: login, home, avaliação nas 4 telas, histórico, edição, dashboard, evolução e PDF.
-- Os textos da documentação foram redigidos com apoio da IA a partir do código e dos documentos do projeto, e revisados por mim
+- Os textos da documentação foram redigidos com apoio da IA a partir do código e dos documentos do projeto, e revisados por mim.
