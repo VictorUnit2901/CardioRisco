@@ -1,25 +1,42 @@
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../../domain/models/profissional_model.dart';
 import '../local/local_storage_service.dart';
 
 class AuthService {
-  final FirebaseAuth _auth;
-  final FirebaseFirestore _firestore;
+  final FirebaseAuth? _authInjetado;
+  final FirebaseFirestore? _firestoreInjetado;
   final LocalStorageService _localStorage;
 
   AuthService({
     FirebaseAuth? auth,
     FirebaseFirestore? firestore,
     LocalStorageService? localStorage,
-  })  : _auth = auth ?? FirebaseAuth.instance,
-        _firestore = firestore ?? FirebaseFirestore.instance,
+  })  : _authInjetado = auth,
+        _firestoreInjetado = firestore,
         _localStorage = localStorage ?? LocalStorageService();
 
-  User? get usuarioAtual => _auth.currentUser;
+  FirebaseAuth? get _auth {
+    if (_authInjetado != null) return _authInjetado;
+    if (Firebase.apps.isEmpty) return null;
+    return FirebaseAuth.instance;
+  }
 
-  Stream<User?> get authStateChanges => _auth.authStateChanges();
+  FirebaseFirestore? get _firestore {
+    if (_firestoreInjetado != null) return _firestoreInjetado;
+    if (Firebase.apps.isEmpty) return null;
+    return FirebaseFirestore.instance;
+  }
+
+  User? get usuarioAtual => _auth?.currentUser;
+
+  Stream<User?> get authStateChanges {
+    final auth = _auth;
+    if (auth == null) return const Stream<User?>.empty();
+    return auth.authStateChanges();
+  }
 
   String _normalizarEmail(String email) => email.trim().toLowerCase();
 
@@ -71,8 +88,13 @@ class AuthService {
       );
     }
 
+    final auth = _auth;
+    if (auth == null) {
+      throw StateError('Firebase Auth não inicializado.');
+    }
+
     try {
-      final credencial = await _auth
+      final credencial = await auth
           .signInWithEmailAndPassword(
             email: emailLimpo,
             password: senha,
@@ -90,13 +112,16 @@ class AuthService {
 
       ProfissionalModel profissional;
       try {
-        final doc = await _firestore
-            .collection('profissionais')
-            .doc(user.uid)
-            .get()
-            .timeout(const Duration(seconds: 8));
+        final db = _firestore;
+        final doc = db != null
+            ? await db
+                .collection('profissionais')
+                .doc(user.uid)
+                .get()
+                .timeout(const Duration(seconds: 8))
+            : null;
 
-        if (doc.exists && doc.data() != null) {
+        if (doc != null && doc.exists && doc.data() != null) {
           profissional = ProfissionalModel.fromMap({
             ...doc.data()!,
             'uid': user.uid,
@@ -104,10 +129,12 @@ class AuthService {
           });
         } else if (mesmoPerfilLocal) {
           profissional = _reconstruirComUid(salvoLocal, user.uid);
-          await _firestore
-              .collection('profissionais')
-              .doc(user.uid)
-              .set(profissional.toMap(), SetOptions(merge: true));
+          if (db != null) {
+            await db
+                .collection('profissionais')
+                .doc(user.uid)
+                .set(profissional.toMap(), SetOptions(merge: true));
+          }
         } else {
           profissional = ProfissionalModel(
             uid: user.uid,
@@ -171,8 +198,12 @@ class AuthService {
     required bool aceitouPrivacidade,
   }) async {
     final emailLimpo = email.trim();
+    final auth = _auth;
+    if (auth == null) {
+      throw StateError('Firebase Auth não inicializado.');
+    }
 
-    final credencial = await _auth.createUserWithEmailAndPassword(
+    final credencial = await auth.createUserWithEmailAndPassword(
       email: emailLimpo,
       password: senha,
     );
@@ -191,10 +222,13 @@ class AuthService {
       aceitouPrivacidade: aceitouPrivacidade,
     );
 
-    await _firestore
-        .collection('profissionais')
-        .doc(user.uid)
-        .set(profissional.toMap(), SetOptions(merge: true));
+    final db = _firestore;
+    if (db != null) {
+      await db
+          .collection('profissionais')
+          .doc(user.uid)
+          .set(profissional.toMap(), SetOptions(merge: true));
+    }
 
     await _localStorage.salvarProfissional(profissional);
     await _localStorage.salvarCredencialOffline(
@@ -205,8 +239,10 @@ class AuthService {
   }
 
   Future<void> logout() async {
+    final auth = _auth;
+    if (auth == null) return;
     try {
-      await _auth.signOut().timeout(const Duration(seconds: 5));
+      await auth.signOut().timeout(const Duration(seconds: 5));
     } catch (_) {
       // Permite encerrar a sessão ativa mesmo sem rede
     }
