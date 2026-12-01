@@ -80,7 +80,7 @@ flutter test test/domain test/presentation
 
 - **José Victor Barbosa Neves** (líder do grupo):
   - Divisão das tarefas da Unidade II e acompanhamento do prazo de entrega.
-  - Revisão de todos os Pull Requests do grupo antes de entrarem na `main`: leitura do código e da documentação, aprovação, pedidos de ajuste e merge (PRs #4, #5, #11, #14, #16 e #17 dos colegas).
+  - Revisão de todos os Pull Requests do grupo antes de entrarem na `main`: leitura do código e da documentação, aprovação, pedidos de ajuste e merge (PRs #4, #5, #11, #14, #16, #17, #22, #23, #24 e #25 dos colegas).
   - Integração dos módulos do grupo no app: home e histórico do Erick (com os pacotes `pdf` e `printing`) e sincronização do João.
   - Protótipo de alta fidelidade das telas da Unidade II no Figma (`docs/prototipoAltaFidelidadeUnidade2.pdf`).
   - Cálculo do risco cardiovascular: equação de Framingham e Escore de Risco Global da SBC pela tabela de pontos, com validações clínicas, classificação do risco, fatores de risco e recomendações personalizadas.
@@ -94,9 +94,15 @@ flutter test test/domain test/presentation
   - Login, cadastro e sessão do profissional.
   - Armazenamento no aparelho (rascunho e fila de avaliações) e sincronização com o Firestore, enviando só no Wi-Fi e sem duplicar registros.
   - Consentimento de privacidade, registro de auditoria de privacidade e exclusão dos dados.
+  - Login seguro: senha obrigatória em todo acesso e validação offline com hash SHA-256 com sal.
+  - Auditoria das edições de avaliações (coleção `auditoria_edicoes` no Firestore).
+  - Modelagem Firestore/Dart (`docs/modelagem_firestore-dart.md`) e protótipo de baixa fidelidade da Unidade II (`docs/prototipoBaixaFidelidadeUnidade2.pdf`).
+  - 1 teste automatizado de inicialização do app.
   - Registro de uso de IA (parte própria).
 
 - **Erick Gabriel Lima Matos:**
   - Diagrama de casos de uso, fluxo de navegação e planejamento do projeto (escopo, EAP e sprints).
   - Home, histórico (busca, filtro, detalhes, edição e exclusão), comparação entre avaliações, gráfico de evolução, dashboard do ACS e relatórios em PDF.
-  - 8 testes automatizados dos indicadores e dos relatórios.
+  - Nova avaliação do mesmo paciente (mesmo código e dados da avaliação anterior) e paciente de teste para o modo debug.
+  - 9 testes automatizados dos indicadores, dos relatórios e da nova avaliação do mesmo paciente.
+  - Registro de uso de IA (parte própria).

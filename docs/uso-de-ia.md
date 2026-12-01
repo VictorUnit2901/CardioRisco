@@ -66,7 +66,7 @@ Regra do grupo: todo código ou texto gerado com IA foi lido, testado e entendid
 | No modo edição, o `FormularioAvaliacaoController` avisava a tela no meio da montagem dela (erro `!_dirty is not true`) | O Erick encontrou ao ligar o histórico ao formulário | Uma espera curta (`Future.delayed(Duration.zero)`) antes de avisar a tela |
 | Um script de edição da IA duplicou parte do arquivo da tela do formulário | Conferência da diferença (`diff`) antes do commit | O arquivo foi restaurado do último commit e a edição refeita |
 | A IA deixou arquivos de trava do Git (`index.lock`) na pasta ao conferir arquivos | Aviso do próprio Git | Os arquivos foram renomeados e a IA passou a usar só comandos de leitura que não travam o Git |
-| Contagens erradas (7 arquivos num PR que tinha 6; 46 testes quando eram 45) | Comparação com o GitHub e com a saída do `flutter test` | Sempre conferir pelo resultado real, não pela previsão da IA |
+| Contagens erradas (7 arquivos num PR que tinha 6; 45 testes quando eram 46, porque o `widget_test.dart` ficou de fora da conta) | Comparação com o GitHub e com a saída do `flutter test` | Sempre conferir pelo resultado real, não pela previsão da IA |
 | Três valores da tabela de pontos do ERG eram diferentes entre as fontes encontradas pela IA | A própria IA avisou que não conseguiu abrir o PDF oficial | Baixei a V Diretriz da SBC e as tabelas foram conferidas célula por célula. Um valor foi corrigido (mulheres com 18 pontos = 21,6%) |
 | Depois de uma mudança no `SyncService`, a Tela 4 passou a chamar uma função que não conferia mais a regra de enviar só no Wi-Fi | Revisão do código do commit do João | A Tela 4 passou a usar `sincronizarTudo()`, que confere o Wi-Fi |
 
@@ -79,7 +79,7 @@ Regra do grupo: todo código ou texto gerado com IA foi lido, testado e entendid
 ### Validação humana
 
 - Todo o código foi lido e explicado passo a passo antes do commit.
-- `flutter analyze` sem erros e 45 testes automatizados passando, incluindo os valores do cálculo conferidos com o artigo de D'Agostino (2008) e com as tabelas da SBC.
+- `flutter analyze` sem erros e 47 testes automatizados passando, incluindo os valores do cálculo conferidos com o artigo de D'Agostino (2008) e com as tabelas da SBC.
 - Fluxo completo testado no emulador: login, home, avaliação nas 4 telas, histórico, edição, dashboard, evolução e PDF.
 - Os textos da documentação foram redigidos com apoio da IA a partir do código e dos documentos do projeto, e revisados por mim.
 
