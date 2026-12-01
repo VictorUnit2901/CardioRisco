@@ -1,5 +1,11 @@
 # Changelog
 
+## [30/11/2026]
+
+### Corrigido
+
+- Contagem de testes na documentação: o total era 46 depois dos testes do modelo ERG/SBC (o `test/widget_test.dart` não tinha sido contado) e passou a 47 com o teste da nova avaliação do mesmo paciente.
+
 ## [29/11/2026]
 
 ### Adicionado
@@ -21,7 +27,7 @@
 
 - Segundo modelo de risco: Escore de Risco Global da SBC pela tabela de pontos (`CalculadoraErgSbc`, em `lib/domain/services/`), com as Tabelas IV a VII da V Diretriz Brasileira de Dislipidemias e Prevenção da Aterosclerose (SBC, 2013). Segue a mesma interface `CalculadoraRisco` do modelo de Framingham.
 - Tela 3: cartão "Pela tabela de pontos da SBC", que mostra o resultado do segundo modelo para comparação com o velocímetro, e explicação dos dois modelos no painel "Saiba mais sobre o cálculo".
-- 6 novos testes automatizados do modelo ERG/SBC e conferência do cartão na Tela 3 (45 testes no total).
+- 6 novos testes automatizados do modelo ERG/SBC e conferência do cartão na Tela 3 (46 testes no total).
 
 ### Alterado
 
