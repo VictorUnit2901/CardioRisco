@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatadores.dart';
@@ -5,6 +6,7 @@ import '../../data/local/cardiorisco_repository.dart';
 import '../../data/local/local_storage_service.dart';
 import '../../data/remote/auth_service.dart';
 import '../../data/remote/sync_service.dart';
+import '../../dev/dados_de_teste.dart';
 import '../../domain/models/avaliacao_model.dart';
 import '../../domain/services/indicadores_service.dart';
 import '../auth/auth_screen.dart';
@@ -104,6 +106,18 @@ class _CardioHomeScreenState extends State<CardioHomeScreen> {
     }
   }
 
+  /// Debug: cria o paciente P-9001 com 3 avaliações para testar comparação e evolução.
+  Future<void> _gerarDadosDeTeste() async {
+    await gerarPacienteDeTeste();
+    await _carregar();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Paciente P-9001 criado com 3 avaliações de teste.'),
+      ),
+    );
+  }
+
   Future<void> _sair() async {
     _sync?.pararMonitoramentoAutomatico();
     await AuthService().logout();
@@ -150,6 +164,13 @@ class _CardioHomeScreenState extends State<CardioHomeScreen> {
                     Row(
                       children: [
                         const Expanded(child: CabecalhoAvaliacao()),
+                        // Só aparece no modo debug (flutter run), nunca no app final.
+                        if (kDebugMode)
+                          IconButton(
+                            tooltip: 'Gerar paciente de teste',
+                            onPressed: _gerarDadosDeTeste,
+                            icon: const Icon(Icons.science_outlined),
+                          ),
                         IconButton(
                           tooltip: 'Atualizar',
                           onPressed: _atualizarManualmente,

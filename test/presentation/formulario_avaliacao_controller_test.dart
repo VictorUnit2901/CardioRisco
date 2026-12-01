@@ -1,3 +1,5 @@
+import 'package:cardiorisco/data/local/local_storage_service.dart';
+import 'package:cardiorisco/domain/models/avaliacao_model.dart';
 import 'package:cardiorisco/domain/models/enums_avaliacao.dart';
 import 'package:cardiorisco/presentation/avaliacao/formulario_avaliacao_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -79,6 +81,48 @@ void main() {
       expect(segundo.pressaoSistolica, 140);
       expect(segundo.rascunhoSalvo, isTrue);
       segundo.dispose();
+    });
+
+    test('nova avaliação do mesmo paciente mantém o código e os dados', () async {
+      final anterior = AvaliacaoModel(
+        id: 'ref-1',
+        codigoPaciente: 'P-0007',
+        profissionalId: 'u1',
+        dataHora: DateTime(2026, 11, 1),
+        idade: 56,
+        sexo: Sexo.masculino,
+        fumante: false,
+        diabetico: false,
+        pressaoSistolica: 140,
+        usaRemedioPressao: false,
+        colesterolTotal: 210,
+        hdl: 45,
+        statusSync: StatusSincronizacao.sincronizado,
+        atualizadoEm: DateTime(2026, 11, 1),
+      );
+      final form = FormularioAvaliacaoController();
+      await form.iniciar(novaDoPaciente: anterior);
+
+      expect(form.codigoPaciente, 'P-0007');
+      expect(form.novaDoMesmoPaciente, isTrue);
+      expect(form.modoEdicao, isFalse);
+      expect(form.etapa, 1);
+      expect(form.idade, 56);
+      expect(form.pressaoSistolica, 140);
+
+      // É uma avaliação nova: outro id, e não consome um código novo.
+      final nova = form.avaliar();
+      expect(nova, isNotNull);
+      expect(nova!.id, isNot('ref-1'));
+      expect(nova.codigoPaciente, 'P-0007');
+      expect(nova.statusSync, StatusSincronizacao.pendenteEnvio);
+      expect(await LocalStorageService().gerarProximoCodigoPaciente(), 'P-0001');
+
+      // Não grava rascunho, para não apagar o de outra avaliação em andamento.
+      form.alterarIdade('57');
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      expect(await LocalStorageService().obterRascunho(), isNull);
+      form.dispose();
     });
 
     test('novaAvaliacao começa do zero com o próximo código', () async {

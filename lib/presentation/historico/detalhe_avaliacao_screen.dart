@@ -35,6 +35,18 @@ class _DetalheAvaliacaoScreenState extends State<DetalheAvaliacaoScreen> {
     if (atualizada != null) setState(() => _a = atualizada);
   }
 
+  /// Nova avaliação do mesmo paciente: mesmo código, dados já preenchidos.
+  Future<void> _novaAvaliacao() async {
+    final concluiu = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormularioAvaliacaoScreen(novaDoPaciente: _a),
+      ),
+    );
+    // Salva: volta ao histórico, que já mostra a avaliação nova.
+    if (concluiu == true && mounted) Navigator.pop(context);
+  }
+
   Future<void> _excluir() async {
     final ok = await confirmarExclusao(context, _a);
     if (!ok) return;
@@ -103,6 +115,12 @@ class _DetalheAvaliacaoScreenState extends State<DetalheAvaliacaoScreen> {
             onPressed: _editar,
             icon: const Icon(Icons.edit),
             label: const Text('EDITAR AVALIAÇÃO'),
+          ),
+          const SizedBox(height: 10),
+          ElevatedButton.icon(
+            onPressed: _novaAvaliacao,
+            icon: const Icon(Icons.add),
+            label: const Text('NOVA AVALIAÇÃO'),
           ),
           const SizedBox(height: 10),
           if (r != null)
