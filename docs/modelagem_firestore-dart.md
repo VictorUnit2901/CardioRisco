@@ -116,7 +116,6 @@ A conversão entre os objetos de domínio em Dart e os mapas (`Map<String, dynam
 | `resultado` (`ResultadoRisco?`) | `ResultadoRisco?` | `percentualRisco`, `classificacaoRisco`, `modeloRisco`, `calculadoEm` | Serializado em campos planos no `toMap()`; reconstruído via `_lerResultado()` quando `percentualRisco != null` |
 | `statusSync` | `StatusSincronizacao` | `statusSync` | `statusSync.name` na escrita; busca em `StatusSincronizacao.values` com fallback `StatusSincronizacao.rascunho` |
 | `atualizadoEm` | `DateTime` | `atualizadoEm` | `toIso8601String()` na escrita; `DateTime.tryParse` com fallback `DateTime.now()` na leitura |
-| `sincronizadoEm` | `DateTime?` | `sincronizadoEm` | `toIso8601String()` na escrita (quando não nulo); `DateTime.tryParse` na leitura |
 
 ### 2.3 Regras de Validação e Consistência no Domínio
 
